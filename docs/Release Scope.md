@@ -1,6 +1,19 @@
-# ExecFlow 0.3.1 local release
+# ExecFlow 0.4.0 local release
 
-Author: Ahmed Zaian. 9 November 2026.
+Author: Ahmed Zaian. The 0.4.0 notes were added on 10 December 2026; the 0.3.1 text further down is dated 9 November 2026 and still applies.
+
+## What is new in 0.4.0
+
+- **Portfolio home**: a commitments strip (needs my decision, overdue, escalated to me, closure rate, closed on time) reading the same browser-local register as the Commitments screen.
+- **Escalation rules** on the Commitments screen: late items are split into remind the owner and needs the director (limit adjustable, default 7 days; an item with no owner goes to the director). A ready reminder can be copied in English or Arabic. Nothing is sent.
+- **Interactive portfolio**: quick capture, item actions, timeline, weekly director brief, As of date, insights, light/dark/system themes.
+- **Reporting on this device**: CSV, TSV and Excel analysed in the browser with an evidence gate. The token-protected analytics service keeps its offline-by-default policy.
+- The Windows package still ships an empty demonstration portfolio. Public web builds show clearly labelled fictional showcase data.
+- Optional AI wording exists only as a separate Vercel function that is disabled unless its own key is set on a deployment; it is not part of this package.
+
+Not verified in this release: live local-model inference, a real Vercel deployment and acceptance on a user device.
+
+## 0.3.1 scope (unchanged)
 
 This release supports the complete local labelled-text workflow: capture meeting/source details, parse explicit Arabic/English Action/Decision lines, review exact source quotes and missing fields, save the register, close/reopen items, search and filter, review director follow-up indicators, download a weekly brief, export JSON, and preview/confirm recovery. Corrupt stored text can be downloaded before replacement.
 
