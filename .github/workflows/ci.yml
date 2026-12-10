@@ -40,7 +40,7 @@ jobs:
         env:
           BROWSER_TOOL_ROOT: ${{ runner.temp }}/exeflow-browser
         run: node scripts/verify-commitments-browser.mjs
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: pip install -e "./server[dev]"
