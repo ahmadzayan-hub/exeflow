@@ -4,7 +4,7 @@ ExecFlow deploys as a static site. The optional pieces (AI narrative, Python ser
 
 ## Vercel (recommended)
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fahmadzayan-hub%2Fexeflow&env=GROQ_API_KEY,EXECFLOW_ACCESS_KEY&envDescription=Both%20are%20optional.%20GROQ_API_KEY%20enables%20the%20AI%20narrative%3B%20EXECFLOW_ACCESS_KEY%20protects%20it.&project-name=exeflow)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fahmadzayan-hub%2Fexeflow&env=GROQ_API_KEY,EXECFLOW_ACCESS_KEY&envDescription=GROQ_API_KEY%20enables%20the%20AI%20narrative%3B%20EXECFLOW_ACCESS_KEY%20is%20then%20required%20in%20production%20or%20the%20endpoint%20fails%20closed.&project-name=exeflow)
 
 1. Import the repository in Vercel. The settings in [`vercel.json`](../vercel.json) are picked up: framework Vite, `npm ci`, `npm run build:web`, output `dist`.
 2. Deploy. The result is the **showcase** build: fictional data that moves with today's date. It contains no real register.
@@ -13,7 +13,7 @@ ExecFlow deploys as a static site. The optional pieces (AI narrative, Python ser
 | Variable | Purpose |
 |---|---|
 | `GROQ_API_KEY` | Enables `/api/narrate`. Without it the Reporting screen still works and uses the deterministic report. |
-| `EXECFLOW_ACCESS_KEY` | A shared secret. When set, the endpoint requires it in the `x-execflow-key` header, and the Reporting screen asks for it once per browser session. **Set this on any public URL**, otherwise anyone can spend your model quota. |
+| `EXECFLOW_ACCESS_KEY` | A shared secret, **required in production** whenever `GROQ_API_KEY` is set: without it `/api/narrate` fails closed (disabled / 503) instead of acting as an open model proxy. The endpoint requires it in the `x-execflow-key` header, and the Reporting screen asks for it once per browser session. It may be omitted only in local development/test. |
 | `GROQ_MODEL` | Default `openai/gpt-oss-120b`. Confirm current model ids at the Groq console before changing. |
 | `GROQ_BASE_URL` | Default `https://api.groq.com/openai/v1`. Any OpenAI-compatible endpoint works. |
 
