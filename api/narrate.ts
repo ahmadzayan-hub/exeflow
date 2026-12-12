@@ -8,7 +8,12 @@
  *
  * Environment (Vercel project settings):
  *   GROQ_API_KEY          required to enable the endpoint; without it GET reports enabled:false
- *   EXECFLOW_ACCESS_KEY   optional shared secret; when set, requests must send it in x-execflow-key
+ *   EXECFLOW_ACCESS_KEY   shared secret; requests must send it in x-execflow-key.
+ *                         Required in production: if unset there the endpoint fails
+ *                         closed (GET enabled:false, POST 503) rather than acting as
+ *                         an open model proxy. It may be omitted only in local
+ *                         development/test (NODE_ENV not "production" and
+ *                         VERCEL_ENV not "production").
  *   GROQ_MODEL            optional, default openai/gpt-oss-120b
  *   GROQ_BASE_URL         optional, default https://api.groq.com/openai/v1
  */
@@ -97,15 +102,23 @@ function limited(ip: string, now: number): boolean {
   return recent.length > MAX_PER_WINDOW;
 }
 
+const isProduction = () => process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production";
+const accessKey = () => process.env.EXECFLOW_ACCESS_KEY?.trim() || undefined;
+
 export function GET(): Response {
-  return json({ enabled: Boolean(process.env.GROQ_API_KEY), requiresKey: Boolean(process.env.EXECFLOW_ACCESS_KEY) });
+  const access = accessKey();
+  // Fail closed: in production without an access key the endpoint is disabled,
+  // so the UI does not offer a narrative it cannot authorise.
+  const enabled = Boolean(process.env.GROQ_API_KEY) && (Boolean(access) || !isProduction());
+  return json({ enabled, requiresKey: Boolean(access) || isProduction() });
 }
 
 export async function POST(request: Request): Promise<Response> {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) return json({ error: "not_configured" }, 501);
 
-  const access = process.env.EXECFLOW_ACCESS_KEY;
+  const access = accessKey();
+  if (!access && isProduction()) return json({ error: "not_configured" }, 503);
   if (access && !safeEqual(request.headers.get("x-execflow-key") ?? "", access)) return json({ error: "unauthorised" }, 401);
 
   const ip = (request.headers.get("x-forwarded-for") ?? "unknown").split(",")[0].trim();

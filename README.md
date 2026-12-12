@@ -107,7 +107,7 @@ Static hosting is enough. On Vercel the settings in [`vercel.json`](vercel.json)
 |---|---|
 | Real register | Never in the repository. `data/private/` is git-ignored; public builds stub it out at build time. |
 | Files you analyse | Read in the browser. Nothing is uploaded in the default mode. |
-| AI narrative | Off by default. If you set `GROQ_API_KEY` on your own Vercel deployment, only finding text and KPI values leave the device, through that function. The Python service never calls a cloud model. |
+| AI narrative | Off by default. If you set `GROQ_API_KEY` on your own Vercel deployment, you must also set `EXECFLOW_ACCESS_KEY` — in production the endpoint fails closed without it. Only finding text and KPI values leave the device, through that function. The Python service never calls a cloud model. |
 | Accounts, cookies, analytics | None. |
 
 Details and the exact data flows are in [Data governance](docs/data-governance.md).

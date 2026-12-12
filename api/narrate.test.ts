@@ -17,6 +17,8 @@ describe("api/narrate", () => {
   beforeEach(() => {
     vi.stubEnv("GROQ_API_KEY", "gsk_test_secret");
     vi.stubEnv("EXECFLOW_ACCESS_KEY", "");
+    vi.stubEnv("NODE_ENV", "test");
+    vi.stubEnv("VERCEL_ENV", "");
   });
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -32,6 +34,15 @@ describe("api/narrate", () => {
   it("answers 501 when no model key is configured", async () => {
     vi.stubEnv("GROQ_API_KEY", "");
     expect((await POST(req(good, { "x-forwarded-for": "1.1.1.1" }))).status).toBe(501);
+  });
+
+  it("fails closed in production when no access key is configured", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    expect(await GET().json()).toEqual({ enabled: false, requiresKey: true });
+    expect((await POST(req(good, { "x-forwarded-for": "7.7.7.7" }))).status).toBe(503);
+    vi.stubEnv("NODE_ENV", "test");
+    vi.stubEnv("VERCEL_ENV", "production");
+    expect((await POST(req(good, { "x-forwarded-for": "7.7.7.8" }))).status).toBe(503);
   });
 
   it("requires the access key when one is set", async () => {
