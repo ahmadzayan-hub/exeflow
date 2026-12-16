@@ -5,6 +5,7 @@ import { AttentionPanel } from "./components/AttentionPanel";
 import { CapturePanel } from "./components/CapturePanel";
 import { Filters, type FilterState, emptyFilters, applyFilters } from "./components/Filters";
 import { Header } from "./components/Header";
+import { NavIcon } from "./components/NavIcon";
 import { Insights } from "./components/Insights";
 import { JarvisPanel } from "./components/JarvisPanel";
 import { ProjectCard } from "./components/ProjectCard";
@@ -193,7 +194,8 @@ export function App() {
           <div className="views-tabs">
             {NAV.map((n) => (
               <button key={n.id} type="button" className={`view-btn ${view === n.id ? "active" : ""}`} onClick={() => go(n.id)} aria-current={view === n.id ? "page" : undefined}>
-                {lang === "ar" ? n.ar : n.en}
+                <NavIcon id={n.id} />
+                <span className="nav-label">{lang === "ar" ? n.ar : n.en}</span>
               </button>
             ))}
           </div>

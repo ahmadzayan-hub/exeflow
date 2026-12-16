@@ -5,6 +5,21 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ## [Unreleased]
 
 ### Added
+- **AI router and orchestrator** (`src/ai`, served as `/api/ai`): Claude, ChatGPT, Copilot via GitHub Models, Groq, OpenRouter and Ollama; task routing, failover with a circuit breaker, council mode with a deterministic number and structure check, an independent judge with a rules-score fallback, and provenance on every answer.
+- **Settings screen**: provider status with a per-provider test, answer mode, access key, item-title consent (off by default), install prompt, offline state.
+- **Ask ExecFlow** on the portfolio: counts-only context, every answer number-checked.
+- **GitHub sync** of the commitments register and portfolio to a private repository; public repositories refused; conflicts always chosen by the person.
+- **Upload pipeline**: parsing in a Web Worker with cancel, several files at once, files kept in IndexedDB across reloads.
+- **Phone bottom navigation** and an **offline service worker** (enabled by the Vercel build only).
+- `npm run sync` brings a checkout up to date from GitHub without touching local work.
+- `docs/architecture-review.md`, `docs/ai-router.md`, `docs/sync.md`.
+
+### Changed
+- Reporting's "Polish with AI" goes through the router; the single-model `/api/narrate` remains as a fallback.
+- CSP allows `https://api.github.com` for sync. `vercel.json` sets a 60 second duration for the AI function.
+- `docs/execution-policy.md` states that it governs the Python service only.
+
+### Added
 - **Escalation rules** on the commitments register: late items split into *remind the owner* and *needs the director* (limit adjustable, default 7 days; an item with no owner goes straight to the director). Copy a ready reminder in English or Arabic. Nothing is sent.
 - **Commitments strip** on the portfolio home: needs my decision, overdue, escalated to me, closure rate and closed on time.
 - **Closed on time** rate for items that had a due date.

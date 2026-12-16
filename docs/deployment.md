@@ -65,3 +65,14 @@ Or `docker compose up --build` (add `--profile local` for a bundled Ollama). Det
 | Your real register, on your machine | `npm run dev` with `data/private/register.json` |
 | Your real register on your phone | Private build, single HTML file, or Vercel behind Vercel Authentication |
 | PDF and Word analysis | The Python service, locally or in Docker |
+
+
+## AI router on Vercel
+
+1. Import the repository in Vercel (Framework Vite; `vercel.json` sets the build and headers).
+2. Add at least one provider key under Project, Settings, Environment Variables: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GITHUB_MODELS_TOKEN`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`. Add `EXECFLOW_ACCESS_KEY` so only you can use it.
+3. Redeploy. Open Settings in the app and press **Test** on each provider.
+
+The function is `api/ai.mjs`, a generated bundle of `src/ai`; run `npm run build:api` after editing `src/ai` (CI checks it). Council mode makes several model calls plus a judge call, so `vercel.json` allows 60 seconds. Variables are documented in `.env.example` and [AI router](ai-router.md).
+
+**Locally:** copy the variables into `.env.local` and run `npm run dev` or `npm run preview`; the same handler serves `/api/ai`. `npm run sync` pulls the latest code from GitHub.

@@ -9,6 +9,7 @@ The start rule from the [charter](charter.md) still holds: one user (the directo
 - Browser analytics with an evidence gate; optional AI narrative.
 - Python service, agent pipeline and Hermes Agent integration.
 - Vercel deployment with strict headers; offline single file; private build.
+- Multi-model AI router with failover, council and orchestrator; Settings; Ask ExecFlow; GitHub sync; background uploads kept across reloads; phone navigation and offline shell.
 - Closure rate, mean closure time and on-time closure on the commitments register and on the portfolio home.
 - Escalation rules: late items are split into *remind the owner* and *needs the director* (limit adjustable, default 7 days).
 

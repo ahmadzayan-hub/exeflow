@@ -97,7 +97,7 @@ export function AskPanel({ portfolio, today, lang, onSettings }: { portfolio: Po
       <div aria-live="polite">
         {answer && (
           <div className="ask-answer">
-            <p className="ask-text">{answer.text}</p>
+            <p className="ask-text" dir="auto">{answer.text}</p>
             <AiProvenance decision={answer.decision} lang={lang} />
             <p className="muted ask-foot">{x("Every number above was checked against your data. Counts only were sent.", "تم التحقق من كل رقم أعلاه مقابل بياناتك. أُرسلت الأعداد فقط.")}</p>
           </div>

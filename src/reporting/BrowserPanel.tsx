@@ -3,7 +3,9 @@ import { askAi, fetchAiStatus } from "../ai/client";
 import { getAccessKey, getMode, setAccessKey } from "../ai/prefs";
 import type { Decision } from "../ai/types";
 import { AiProvenance } from "../components/AiProvenance";
-import { analyse, buildNarratePayload, loadBuffer, loadFile, narrate, profileDataset, type LocalDataset } from "../engine";
+import { analyse, buildNarratePayload, loadBuffer, narrate, profileDataset, type LocalDataset } from "../engine";
+import { clearDatasets, listDatasets, loadStored, removeDataset, saveDataset, type DatasetMeta } from "../engine/store";
+import { parseFile, type ParseJob } from "../engine/workerClient";
 import { checkNarration } from "../engine/narrate";
 import type { Lang } from "../i18n";
 import { tr } from "../ui/tr";
@@ -50,6 +52,10 @@ export function BrowserPanel({ lang }: { lang: Lang }) {
   const [ai, setAi] = useState<{ md: string; model: string; decision?: Decision } | null>(null);
   const [aiNote, setAiNote] = useState<string | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
+  const [stored, setStored] = useState<DatasetMeta[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [queue, setQueue] = useState<{ name: string; state: "waiting" | "reading" | "done" | "error"; note?: string }[]>([]);
+  const job = useRef<ParseJob | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const run = useCallback((ds: LocalDataset, q: string, l: Lang) => {
@@ -77,27 +83,92 @@ export function BrowserPanel({ lang }: { lang: Lang }) {
     }
   }, [reportLang, run]);
 
-  // Open with a working example so the first look shows what the screen does.
+  // Reopen the newest saved file; with none saved, open a working example so the first look shows what the screen does.
   useEffect(() => {
-    void useSample();
+    void (async () => {
+      const list = await listDatasets();
+      setStored(list);
+      if (list.length) {
+        const ds = await loadStored(list[0].id);
+        if (ds) {
+          setDataset(ds);
+          setIsSample(false);
+          setActiveId(list[0].id);
+          run(ds, "", reportLang);
+          return;
+        }
+      }
+      await useSample();
+    })();
     void readNarrationStatus().then(setNarration);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function onFile(file: File) {
+  async function onFiles(picked: File[]) {
+    const list = picked.slice(0, 10);
+    if (!list.length) return;
     setBusy(true);
     setError(null);
-    try {
-      const ds = await loadFile(file);
-      setDataset(ds);
-      setIsSample(false);
-      setQuestion("");
-      run(ds, "", reportLang);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
+    setQueue(list.map((f) => ({ name: f.name, state: "waiting" as const })));
+    let last: { ds: LocalDataset; id: string | null } | null = null;
+    let firstFailure: string | null = null;
+    const notKept: string[] = [];
+    for (let i = 0; i < list.length; i++) {
+      setQueue((q) => q.map((r, k) => (k === i ? { ...r, state: "reading" as const } : r)));
+      const j = parseFile(list[i]);
+      job.current = j;
+      try {
+        const ds = await j.promise;
+        let id: string | null = null;
+        try {
+          id = (await saveDataset(ds)).id;
+        } catch {
+          notKept.push(list[i].name);
+        }
+        last = { ds, id };
+        setQueue((q) => q.map((r, k) => (k === i ? { ...r, state: "done" as const } : r)));
+      } catch (e) {
+        const cancelled = (e as Error).name === "AbortError";
+        const note = cancelled ? x("cancelled", "أُلغي") : (e as Error).message;
+        firstFailure = firstFailure ?? (cancelled ? null : note);
+        setQueue((q) => q.map((r, k) => (k === i ? { ...r, state: "error" as const, note } : r)));
+        if (cancelled) break;
+      }
     }
+    job.current = null;
+    setStored(await listDatasets());
+    if (last) {
+      setDataset(last.ds);
+      setIsSample(false);
+      setActiveId(last.id);
+      setQuestion("");
+      run(last.ds, "", reportLang);
+    }
+    if (list.length === 1 && firstFailure) setError(firstFailure);
+    if (notKept.length) setError(x(`Analysed but not kept on this device (storage is full or blocked): ${notKept.join(", ")}`, `تم التحليل لكن لم يُحفظ على هذا الجهاز (التخزين ممتلئ أو محظور): ${notKept.join("، ")}`));
+    setBusy(false);
+  }
+
+  async function openStored(meta: DatasetMeta) {
+    setBusy(true);
+    const ds = await loadStored(meta.id);
+    setBusy(false);
+    if (!ds) {
+      setError(x("That saved file could not be opened.", "تعذر فتح الملف المحفوظ."));
+      setStored(await listDatasets());
+      return;
+    }
+    setDataset(ds);
+    setIsSample(false);
+    setActiveId(meta.id);
+    setQuestion("");
+    run(ds, "", reportLang);
+  }
+
+  async function forget(meta: DatasetMeta) {
+    await removeDataset(meta.id);
+    setStored(await listDatasets());
+    if (activeId === meta.id) setActiveId(null);
   }
 
   async function polish() {
@@ -166,13 +237,13 @@ export function BrowserPanel({ lang }: { lang: Lang }) {
         onDrop={(e) => {
           e.preventDefault();
           setDragging(false);
-          const f = e.dataTransfer.files?.[0];
-          if (f) void onFile(f);
+          const fs = Array.from(e.dataTransfer.files ?? []);
+          if (fs.length) void onFiles(fs);
         }}
       >
         <div>
-          <strong>{x("Drop a CSV or Excel file here", "أفلت ملف CSV أو Excel هنا")}</strong>
-          <p className="muted small">{x("It is read on this device. Nothing is uploaded.", "يُقرأ الملف على هذا الجهاز. لا يُرفع أي شيء.")}</p>
+          <strong>{x("Drop CSV or Excel files here (several at once)", "أفلت ملفات CSV أو Excel هنا (عدة ملفات معاً)")}</strong>
+          <p className="muted small">{x("Read on this device in the background, and kept here so they are still there after a reload. Nothing is uploaded.", "تُقرأ على هذا الجهاز في الخلفية وتُحفظ هنا لتبقى بعد إعادة التحميل. لا يُرفع أي شيء.")}</p>
         </div>
         <div className="toolbar">
           <button type="button" className="btn btn-primary" onClick={() => fileRef.current?.click()} disabled={busy}>
@@ -181,19 +252,78 @@ export function BrowserPanel({ lang }: { lang: Lang }) {
           <button type="button" className="btn" onClick={() => void useSample()} disabled={busy}>
             {x("Use sample data", "استخدام بيانات عيّنة")}
           </button>
+          {busy && queue.length > 0 && (
+            <button type="button" className="btn" onClick={() => job.current?.cancel()}>
+              {x("Cancel", "إلغاء")}
+            </button>
+          )}
         </div>
         <input
           ref={fileRef}
           type="file"
           hidden
           accept=".csv,.tsv,.xlsx,.xlsm"
+          multiple
           onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) void onFile(f);
+            const fs = Array.from(e.target.files ?? []);
             e.target.value = "";
+            if (fs.length) void onFiles(fs);
           }}
         />
       </div>
+
+      {queue.length > 0 && (
+        <ul className="upload-queue" aria-live="polite">
+          {queue.map((q, i) => (
+            <li key={`${q.name}-${i}`} className={`uq uq-${q.state}`}>
+              <span className="uq-name">{q.name}</span>
+              <span className="muted">
+                {q.state === "waiting" && x("waiting", "بالانتظار")}
+                {q.state === "reading" && x("reading…", "جارٍ القراءة…")}
+                {q.state === "done" && x("ready", "جاهز")}
+                {q.state === "error" && (q.note ?? x("failed", "فشل"))}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {stored.length > 0 && (
+        <details className="stored" open={stored.length > 1}>
+          <summary>{x(`Your files (${stored.length})`, `ملفاتك (${stored.length})`)}</summary>
+          <ul className="stored-list">
+            {stored.map((m) => (
+              <li key={m.id} className={m.id === activeId ? "active" : ""}>
+                <span className="stored-name">{m.name}</span>
+                <span className="muted small">
+                  {m.rows.toLocaleString("en-US")} {x("rows", "صف")} · {new Date(m.savedAt).toLocaleDateString(lang === "ar" ? "ar-AE" : "en-GB")}
+                </span>
+                <span className="row-actions">
+                  <button type="button" className="mini" disabled={busy || m.id === activeId} onClick={() => void openStored(m)}>
+                    {m.id === activeId ? x("Open now", "مفتوح الآن") : x("Open", "فتح")}
+                  </button>
+                  <button type="button" className="mini" disabled={busy} onClick={() => void forget(m)}>
+                    {x("Remove", "حذف")}
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            className="mini"
+            disabled={busy}
+            onClick={() =>
+              void clearDatasets().then(async () => {
+                setStored([]);
+                setActiveId(null);
+              })
+            }
+          >
+            {x("Remove all saved files", "حذف كل الملفات المحفوظة")}
+          </button>
+        </details>
+      )}
 
       {error && (
         <div className="banner banner-error" role="alert">

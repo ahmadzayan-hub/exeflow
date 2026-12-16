@@ -414,7 +414,7 @@ export async function loadBuffer(filename: string, data: ArrayBuffer | ArrayBuff
   return { id: randomId(12), name: stem(filename), filename, kind, tables, created_at: new Date().toISOString().slice(0, 19) + "+00:00" };
 }
 
-function readBytes(file: File): Promise<ArrayBuffer> {
+export function readBytes(file: File): Promise<ArrayBuffer> {
   if (typeof file.arrayBuffer === "function") return file.arrayBuffer();
   // Older DOM implementations (and some test environments) have no Blob.arrayBuffer.
   return new Promise((resolve, reject) => {

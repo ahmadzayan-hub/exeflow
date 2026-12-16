@@ -56,6 +56,8 @@ export default defineConfig(({ mode }) => {
       alias: { "@register": wantsRegister ? privatePath : at("./src/data/register-stub.json") },
     },
     server: { proxy: { "/api": "http://127.0.0.1:8000" } },
+    // Workers are bundled inline (blob URLs) so the single-file offline build keeps working.
+    worker: { rollupOptions: { output: { inlineDynamicImports: true } } },
     build: {
       outDir: "dist",
       sourcemap: false,
