@@ -14,8 +14,8 @@ export function useTheme(): [ThemeChoice, () => void] {
   return [theme, cycle];
 }
 
-export type View = "portfolio" | "timeline" | "brief" | "commitments" | "reporting";
-const VIEWS: View[] = ["portfolio", "timeline", "brief", "commitments", "reporting"];
+export type View = "portfolio" | "timeline" | "brief" | "commitments" | "reporting" | "settings";
+const VIEWS: View[] = ["portfolio", "timeline", "brief", "commitments", "reporting", "settings"];
 
 export function viewFromHash(hash: string): View {
   // "#commitments&pair=..." carries a one-time pairing code after the view name.
@@ -90,4 +90,47 @@ export function useSpeech(lang: Lang, onText: (text: string, final: boolean) => 
 
   useEffect(() => () => ref.current?.stop(), []);
   return { supported, listening, start, stop, error };
+}
+
+interface InstallEvent extends Event {
+  prompt: () => Promise<void>;
+}
+
+/** Captures the browser's install offer so Settings can show an Install button. Absent on browsers that do not offer one. */
+export function useInstallPrompt(): { canInstall: boolean; install: () => Promise<void> } {
+  const [evt, setEvt] = useState<InstallEvent | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => {
+      e.preventDefault();
+      setEvt(e as InstallEvent);
+    };
+    const done = () => setEvt(null);
+    window.addEventListener("beforeinstallprompt", on);
+    window.addEventListener("appinstalled", done);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", on);
+      window.removeEventListener("appinstalled", done);
+    };
+  }, []);
+  const install = useCallback(async () => {
+    if (!evt) return;
+    await evt.prompt();
+    setEvt(null);
+  }, [evt]);
+  return { canInstall: evt !== null, install };
+}
+
+export function useOnline(): boolean {
+  const [on, setOn] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
+  useEffect(() => {
+    const up = () => setOn(true);
+    const down = () => setOn(false);
+    window.addEventListener("online", up);
+    window.addEventListener("offline", down);
+    return () => {
+      window.removeEventListener("online", up);
+      window.removeEventListener("offline", down);
+    };
+  }, []);
+  return on;
 }

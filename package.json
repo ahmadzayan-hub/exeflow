@@ -19,7 +19,10 @@
     "build:release": "tsc --noEmit && vite build --mode release && node scripts/single-file.mjs && node scripts/VerifyReleaseData.mjs && node scripts/BuildRuntime.mjs",
     "package:windows": "node scripts/CreateWindowsPackage.mjs",
     "test:services": "node --test scripts/services/*.test.mjs",
-    "test:backup": "node --test scripts/BackupService.test.mjs"
+    "test:backup": "node --test scripts/BackupService.test.mjs",
+    "build:api": "node scripts/build-api.mjs",
+    "check:api": "node scripts/build-api.mjs --check",
+    "sync": "node scripts/SyncLocal.mjs"
   },
   "dependencies": {
     "react": "^19.2.8",
@@ -33,6 +36,8 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
     "@vitejs/plugin-react": "^4.7.0",
+    "esbuild": "^0.25.12",
+    "fake-indexeddb": "^6.2.9",
     "jsdom": "^26.1.0",
     "typescript": "^5.9.3",
     "vite": "^6.4.3",

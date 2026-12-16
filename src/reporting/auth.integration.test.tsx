@@ -14,8 +14,8 @@ it('recovers from an invalid token through the real wrapper without storing cred
     return new Response(JSON.stringify(body),{status:200});
   });
   vi.stubGlobal('fetch',fetcher);
-  // The on-device panel also asks /api/narrate whether optional AI wording is enabled; that is not a service call.
-  const serviceCalls = () => fetcher.mock.calls.filter(([url]) => !String(url).includes('narrate'));
+  // The on-device panel also asks /api/ai and /api/narrate whether optional AI wording is enabled; those are not service calls.
+  const serviceCalls = () => fetcher.mock.calls.filter(([url]) => !/\/api\/(narrate|ai)(\?|$)/.test(String(url)));
   render(<ReportingView lang="en" />);
   // One probe from the mode switch, then one from the service panel once its tab is opened.
   await waitFor(() => expect(serviceCalls()).toHaveLength(1));

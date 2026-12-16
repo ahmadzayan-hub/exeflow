@@ -84,6 +84,10 @@ uvicorn execflow.api:app --port 8000 --app-dir server
 
 The service requires a bearer token: set `EXECFLOW_API_TOKEN` before starting it and enter the same value on the Reporting screen under *Analytics service*. It runs offline by default (`EXECFLOW_MODE=mock`); cloud providers are rejected in code. See [API security](docs/api-security.md) and the [execution policy](docs/execution-policy.md).
 
+## AI router and orchestrator
+
+Claude, ChatGPT, Copilot (through GitHub Models), Groq, OpenRouter and local Ollama sit behind one router. It picks a model per task, fails over when one is down, and for reports can ask up to three models and let an orchestrator choose. Every answer is checked: a number that is not in your data is rejected, and the answer shows who wrote it and why. It runs on Vercel, on your computer and from your phone; keys stay on the server. See [AI router](docs/ai-router.md) and [Sync](docs/sync.md).
+
 ## Commitments register and Windows package
 
 `/#commitments` is an offline register of decisions and commitments: labelled English or Arabic minutes go through an explicit source review into a browser-local register with closure tracking and a downloadable weekly brief. Owners and dates are copied only from explicit fields; ambiguous lines are reported for correction. No model, microphone or server is used on this screen. See [commitment capture](docs/commitment-capture.md).

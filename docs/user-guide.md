@@ -100,6 +100,18 @@ Nothing is sent from the screen. The list says who to chase and who must decide,
 
 Drop in a CSV, TSV or Excel file. In the default **Browser** mode the file never leaves your device: ExecFlow reads it, profiles it, computes aggregates, trends, distributions and outliers, and writes findings in which every number can be traced to a computation. A reviewer step rejects any statement whose numbers are not in the evidence. See [Analytics](analytics-os.md) for the optional AI narrative, PDF and Word support, and the agent pipeline.
 
+## Settings, AI and sync
+
+**Settings** shows which AI models are ready, lets you test each one, and chooses how answers are produced: *Automatic* (a council for reports when two or more models are ready), *One model with failover*, or *Council*. If no model is ready it lists the variables to set. See [AI router](ai-router.md).
+
+**Ask ExecFlow** on the Portfolio answers questions such as "what is overdue and who should I chase". Only counts are sent unless you tick *Let the assistant see item titles and owners*. If an answer states a number that is not in your data it is discarded and nothing is shown. Under each answer, *how this was decided* lists every model that was asked.
+
+**GitHub sync** keeps the register and portfolio in step across your devices through a private repository. See [Sync](sync.md).
+
+**Several files at once.** Drop or choose multiple spreadsheets on Reporting. They are read in the background, kept under *Your files* so they survive a reload, and you can cancel a long read.
+
+**On a phone** the tabs move to a bar at the bottom. Install the app from Settings (or your browser's menu) and it opens offline.
+
 ## Where your data lives
 
 Edits are saved in your browser on this device. They are not uploaded anywhere. To keep a copy or move to another device, use **Data, then Export JSON**, and **Import JSON** on the other device. **Discard my edits** returns to the base data. See [Data governance](data-governance.md).

@@ -1,5 +1,8 @@
 # Offline and local execution policy
 
+> **Scope.** This policy governs the **Python analytics service** (`server/execflow`) only. That service stays offline by default and has no cloud enable flag.
+> The TypeScript **AI router** (`/api/ai`, see [AI router](ai-router.md)) is a separate surface that can call cloud models. It is off until a key is set on a deployment, it sends aggregates only, and it is documented and tested separately. If your data owner forbids cloud models, leave every provider key unset (or set `EXECFLOW_AI_DISABLE=1`) and the router stays off.
+
 ExecFlow supports two modes. There is no cloud/paid enable flag.
 
 - `EXECFLOW_MODE=mock` is the default: all roles use deterministic synthetic

@@ -11,6 +11,8 @@ server/**/__pycache__/
 server/*.egg-info/
 server/.pytest_cache/
 .env
+.env.*
+!.env.example
 
 # Private register stays on the machine. Public builds ship fictional showcase data only.
 data/private/
