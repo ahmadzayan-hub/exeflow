@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { addItem, closeItem, removeItem, reopenItem, setMilestoneDone, setProgress, setStage, snoozeItem } from "./actions";
+import { AskPanel } from "./components/AskPanel";
 import { AttentionPanel } from "./components/AttentionPanel";
 import { CapturePanel } from "./components/CapturePanel";
 import { Filters, type FilterState, emptyFilters, applyFilters } from "./components/Filters";
@@ -18,10 +19,11 @@ import { CommitmentsView } from "./commitments/CommitmentsView";
 import { ReportingView } from "./reporting/ReportingView";
 import { isPortfolio, loadLang, loadPortfolio, saveLang, savePortfolio } from "./storage";
 import type { Asset, Category, Kind, Portfolio, Project, Rag, Stage } from "./types";
-import { useTheme, useView, type View } from "./ui/hooks";
+import { useInstallPrompt, useTheme, useView, type View } from "./ui/hooks";
 import { Toast } from "./ui/Toast";
 import { tr } from "./ui/tr";
 import { BriefView } from "./views/BriefView";
+import { SettingsView } from "./views/SettingsView";
 import { TimelineView } from "./views/TimelineView";
 
 type StoreKey = DatasetKey | "imported";
@@ -37,6 +39,7 @@ export function App() {
   const [lang, setLang] = useState<Lang>(() => loadLang());
   const [theme, cycleTheme] = useTheme();
   const [view, go] = useView();
+  const install = useInstallPrompt();
   const [{ key: storeKey, portfolio }, setState] = useState(initial);
   const [asOfOverride, setAsOfOverride] = useState<string | null>(null);
   const [filters, setFilters] = useState<FilterState>(emptyFilters);
@@ -108,6 +111,14 @@ export function App() {
       .catch(() => setError(t("importError", lang)));
   }
 
+  /** A portfolio pulled from the synced GitHub repository replaces the working copy, saved like an import. */
+  function onSyncedPortfolio(p: Portfolio) {
+    const next = { ...p, dataset: "imported" as const };
+    savePortfolio("imported", next);
+    replace("imported", next);
+    setToast(x("Portfolio updated from GitHub.", "تم تحديث المحفظة من GitHub."));
+  }
+
   function onExport() {
     const blob = new Blob([JSON.stringify(portfolio, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -150,6 +161,7 @@ export function App() {
     { id: "brief", en: "Weekly brief", ar: "الملخص الأسبوعي" },
     { id: "commitments", en: "Commitments", ar: "الالتزامات" },
     { id: "reporting", en: "Reporting", ar: "التقارير" },
+    { id: "settings", en: "Settings", ar: "الإعدادات" },
   ];
 
   const bannerTone = portfolio.dataset === "working" ? "seed" : portfolio.dataset;
@@ -203,7 +215,7 @@ export function App() {
       </nav>
 
       <div className="page" id="main">
-        {view !== "reporting" && view !== "commitments" && (
+        {view !== "reporting" && view !== "commitments" && view !== "settings" && (
           <div className={`banner banner-${bannerTone}`} role="note">
             <strong>{portfolio.dataset === "working" ? x("Working copy", "نسخة عمل") : t(portfolio.dataset, lang)}:</strong> {bi(portfolio.disclaimer, lang)}
             {portfolio.dataset === "working" && <> {x("Your edits are saved in this browser only. Use Data, then Export JSON, to keep a copy.", "تُحفظ تعديلاتك في هذا المتصفح فقط. استخدم البيانات ثم تصدير JSON للاحتفاظ بنسخة.")}</>}
@@ -218,6 +230,7 @@ export function App() {
         {view === "portfolio" && (
           <main>
             <SummaryTiles summary={summary} lang={lang} filters={filters} onRag={ragFilter} onAttention={attentionFilter} />
+            <AskPanel portfolio={portfolio} today={today} lang={lang} onSettings={() => go("settings")} />
             <CommitmentsStrip lang={lang} onOpen={() => go("commitments")} />
             <Insights portfolio={portfolio} today={today} lang={lang} />
             <AttentionPanel portfolio={portfolio} today={today} lang={lang} onSelect={setSelectedId} onDone={handlers.onDone} onSnooze={handlers.onSnooze} />
@@ -262,6 +275,12 @@ export function App() {
         {view === "commitments" && (
           <main>
             <CommitmentsView lang={lang} />
+          </main>
+        )}
+
+        {view === "settings" && (
+          <main>
+            <SettingsView lang={lang} portfolio={portfolio} onApplyPortfolio={onSyncedPortfolio} canInstall={install.canInstall} onInstall={() => void install.install()} />
           </main>
         )}
 
