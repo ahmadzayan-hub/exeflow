@@ -4,6 +4,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+- Demo hosting on Cloudflare Pages: `public/_headers` carries the
+  security headers (see RailMind `docs/DEMO_HOSTING.md`). The Vercel
+  function `api/ai.mjs` is not run on that host.
 ### Added
 - **AI router and orchestrator** (`src/ai`, served as `/api/ai`): Claude, ChatGPT, Copilot via GitHub Models, Groq, OpenRouter and Ollama; task routing, failover with a circuit breaker, council mode with a deterministic number and structure check, an independent judge with a rules-score fallback, and provenance on every answer.
 - **Settings screen**: provider status with a per-provider test, answer mode, access key, item-title consent (off by default), install prompt, offline state.
