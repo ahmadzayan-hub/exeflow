@@ -111,3 +111,24 @@ it("filters the visible register without changing the backup data", () => {
   expect(screen.queryByLabelText("Status: Review test proposal")).toBeNull();
   expect(localStorage.getItem(STORAGE_KEY)).toBe(before);
 });
+it("highlights the record named by a RailMind deep link without changing it", () => {
+  const { unmount } = render(<CommitmentsView lang="en" />);
+  capture(); fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Save reviewed records" }));
+  const before = localStorage.getItem(STORAGE_KEY);
+  const id = readRegister().register.records[0].id;
+  unmount();
+  render(<CommitmentsView lang="en" focus={id} platformEntity="dec_01M1XHH1M00000000000000001" />);
+  const item = document.getElementById(`commitment-${id}`)!;
+  expect(item.className).toContain("commitment-focused");
+  expect(item.getAttribute("aria-current")).toBe("true");
+  expect(document.activeElement).toBe(item);
+  expect(screen.getByText(/Opened from RailMind\. The linked record is highlighted/)).toBeTruthy();
+  expect(screen.getByText("dec_01M1XHH1M00000000000000001")).toBeTruthy();
+  expect(localStorage.getItem(STORAGE_KEY)).toBe(before);
+});
+it("says plainly when a RailMind link matches no local record", () => {
+  render(<CommitmentsView lang="ar" focus="no-such-record" />);
+  expect(screen.getByText(/لا يوجد بند في هذا السجل يطابق الرابط/)).toBeTruthy();
+  expect(document.querySelector(".commitment-focused")).toBeNull();
+});

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Lang } from "../i18n";
+import { parseDeepLink, type DeepLink } from "../platform/deepLink";
 import { loadTheme, saveTheme, type ThemeChoice } from "../storage";
 
 export function useTheme(): [ThemeChoice, () => void] {
@@ -35,6 +36,17 @@ export function useView(): [View, (v: View) => void] {
     setView(v);
   }, []);
   return [view, go];
+}
+
+/** The RailMind deep link carried in the hash, re-read when the hash changes. */
+export function useDeepLink(): DeepLink {
+  const [link, setLink] = useState<DeepLink>(() => parseDeepLink(location.hash));
+  useEffect(() => {
+    const on = () => setLink(parseDeepLink(location.hash));
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
+  return link;
 }
 
 interface SpeechRecognitionLike {

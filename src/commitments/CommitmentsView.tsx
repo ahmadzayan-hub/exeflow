@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Lang } from "../i18n";
 import {
   acceptCandidates, changeStatus, extractMinutes, isRegister, localToday, MAX_TEXT,
@@ -16,7 +16,15 @@ function download(name: string, text: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export function CommitmentsView({ lang }: { lang: Lang }) {
+interface Props {
+  lang: Lang;
+  /** Commitment id named by a RailMind deep link (`#/commitments?focus=<id>`). */
+  focus?: string | null;
+  /** RailMind platform id carried by the same link, shown for traceability only. */
+  platformEntity?: string | null;
+}
+
+export function CommitmentsView({ lang, focus = null, platformEntity = null }: Props) {
   const en = lang === "en";
   const filePreview = location.protocol === "file:";
   const label = (english: string, arabic: string) => en ? english : arabic;
@@ -44,6 +52,17 @@ export function CommitmentsView({ lang }: { lang: Lang }) {
   const visible = filterCommitments(register.records, registerView, search, today);
   const brief = weeklyBrief(register, today, lang);
   const unknown = label("Not specified", "غير محدد");
+  const focused = focus ? register.records.find((r) => r.id === focus) ?? null : null;
+  const linked = Boolean(focus || platformEntity);
+  const shown = focused && !visible.some((r) => r.id === focused.id) ? [focused, ...visible] : visible;
+
+  // Bring the linked record into view once; the link only highlights, it never edits.
+  useEffect(() => {
+    if (!focused) return;
+    const el = document.getElementById(`commitment-${focused.id}`);
+    el?.scrollIntoView?.({ block: "center" });
+    el?.focus({ preventScroll: true });
+  }, [focused?.id]);
 
   function resetPreview() { setPreview(null); setReviewed(false); setSaved(null); }
   async function persist(next: Register) {
@@ -89,6 +108,12 @@ export function CommitmentsView({ lang }: { lang: Lang }) {
       "Offline, on this browser only. Review each source line before saving. Use synthetic or approved non-confidential minutes. Export a backup; this is not shared storage or organizational approval.",
       "يعمل دون اتصال، على هذا المتصفح فقط. راجع كل سطر مصدر قبل الحفظ. استخدم محاضر اصطناعية أو معتمدة غير سرية. صدّر نسخة احتياطية؛ هذا ليس تخزيناً مشتركاً أو اعتماداً مؤسسياً.",
     )}</p>
+    {linked && <p className={`banner railmind-link ${focused ? "" : "railmind-link--missing"}`} role="note">
+      {focused
+        ? label("Opened from RailMind. The linked record is highlighted below.", "فُتح من RailMind. البند المرتبط مميز أدناه.")
+        : label("Opened from RailMind, but no record in this register matches the link. The register is kept on one browser only, so the record may be on another device.", "فُتح من RailMind، لكن لا يوجد بند في هذا السجل يطابق الرابط. السجل محفوظ على متصفح واحد فقط، فقد يكون البند على جهاز آخر.")}
+      {platformEntity && <> {label("Platform id", "المعرّف في المنصة")}: <code dir="ltr">{platformEntity}</code></>}
+    </p>}
     {filePreview && <p className="banner" role="note">{label("This file preview may lose saved records when reloaded. Export a backup before leaving. Open the app through its local server for browser persistence.", "قد تفقد معاينة الملف البنود عند إعادة التحميل. صدّر نسخة احتياطية قبل المغادرة. افتح التطبيق عبر خادمه المحلي للحفظ في المتصفح.")}</p>}
     {storageBlocked && <p role="alert">{label("Stored register is unreadable or storage is unavailable. Existing data was preserved. Recover it before restoring a valid backup; new captures are disabled.", "السجل المخزن غير قابل للقراءة أو التخزين غير متاح. تم الحفاظ على البيانات الموجودة. استعدها قبل تحميل نسخة سليمة؛ إضافة البنود معطلة.")}</p>}
     {storageBlocked && <div className="no-print">
@@ -163,7 +188,7 @@ export function CommitmentsView({ lang }: { lang: Lang }) {
     <EscalationPanel register={register} today={today} lang={lang} />
     <section aria-labelledby="register-title">
       <h2 id="register-title">{label("Saved commitments", "الالتزامات المحفوظة")} ({register.records.length})</h2>
-      <ul className="commitment-list">{visible.map((r) => <li key={r.id}>
+      <ul className="commitment-list">{shown.map((r) => <li key={r.id} id={`commitment-${r.id}`} className={r.id === focused?.id ? "commitment-focused" : undefined} tabIndex={r.id === focused?.id ? -1 : undefined} aria-current={r.id === focused?.id ? "true" : undefined}>
         <h3>{r.text}</h3>
         <p>{label("Owner", "المسؤول")}: {r.owner ?? unknown} · {label("Due", "الاستحقاق")}: {r.due ?? unknown}</p>
         <p>{label("Priority", "الأولوية")}: {r.priority === "high" ? label("High", "عالية") : label("Normal", "عادية")}{r.dependency && ` · ${label("Dependency", "الاعتماد")}: ${r.dependency}`}</p>

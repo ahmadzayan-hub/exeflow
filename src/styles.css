@@ -680,3 +680,4 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .ask-row input, .ask-row .btn { width: 100%; }
 }
 .chart svg { max-height: 340px; }
+.railmind-back { text-decoration: none; align-self: center; }

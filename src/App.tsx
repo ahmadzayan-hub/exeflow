@@ -20,7 +20,8 @@ import { CommitmentsView } from "./commitments/CommitmentsView";
 import { ReportingView } from "./reporting/ReportingView";
 import { isPortfolio, loadLang, loadPortfolio, saveLang, savePortfolio } from "./storage";
 import type { Asset, Category, Kind, Portfolio, Project, Rag, Stage } from "./types";
-import { useInstallPrompt, useTheme, useView, type View } from "./ui/hooks";
+import { useDeepLink, useInstallPrompt, useTheme, useView, type View } from "./ui/hooks";
+import { railMindUrl } from "./platform/deepLink";
 import { Toast } from "./ui/Toast";
 import { tr } from "./ui/tr";
 import { BriefView } from "./views/BriefView";
@@ -28,6 +29,9 @@ import { SettingsView } from "./views/SettingsView";
 import { TimelineView } from "./views/TimelineView";
 
 type StoreKey = DatasetKey | "imported";
+
+/** Shared navigation with RailMind Agent OS: shown only when VITE_RAILMIND_URL is a valid https (or localhost) address. */
+const RAILMIND_URL = railMindUrl(import.meta.env.VITE_RAILMIND_URL as string | undefined);
 
 function initial(): { key: StoreKey; portfolio: Portfolio } {
   const imported = loadPortfolio("imported");
@@ -40,6 +44,7 @@ export function App() {
   const [lang, setLang] = useState<Lang>(() => loadLang());
   const [theme, cycleTheme] = useTheme();
   const [view, go] = useView();
+  const deepLink = useDeepLink();
   const install = useInstallPrompt();
   const [{ key: storeKey, portfolio }, setState] = useState(initial);
   const [asOfOverride, setAsOfOverride] = useState<string | null>(null);
@@ -55,6 +60,11 @@ export function App() {
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
     saveLang(lang);
   }, [lang]);
+
+  // A RailMind link may name the language to open in.
+  useEffect(() => {
+    if (deepLink.lang) setLang(deepLink.lang);
+  }, [deepLink.lang]);
 
   // "c" opens quick capture unless the user is typing.
   useEffect(() => {
@@ -199,6 +209,11 @@ export function App() {
               </button>
             ))}
           </div>
+          {RAILMIND_URL && (
+            <a className="mini railmind-back" href={RAILMIND_URL} rel="noopener noreferrer">
+              {x("Back to RailMind", "رجوع إلى RailMind")}
+            </a>
+          )}
           <div className="asof">
             <label>
               <span>{x("As of", "حتى تاريخ")}</span>
@@ -276,7 +291,7 @@ export function App() {
 
         {view === "commitments" && (
           <main>
-            <CommitmentsView lang={lang} />
+            <CommitmentsView lang={lang} focus={deepLink.focus} platformEntity={deepLink.platformEntity} />
           </main>
         )}
 

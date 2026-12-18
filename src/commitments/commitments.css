@@ -17,3 +17,9 @@
 .commitment-kpis > * { font: inherit; text-align: start; padding: .9rem; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow-wrap: anywhere; }
 .commitment-kpis button { cursor: pointer; }
 .commitment-kpis strong { display: block; font-size: 1.6rem; }
+/* Record opened by a RailMind deep link: highlighted only, never edited. */
+.commitment-list li.commitment-focused { border-color: var(--brand-text); box-shadow: 0 0 0 2px var(--brand-tint); }
+.commitment-list li.commitment-focused:focus { outline: 3px solid var(--brand-text); outline-offset: 2px; }
+.railmind-link { background: var(--brand-tint); border-color: var(--brand-text); color: var(--text); }
+.railmind-link--missing { background: #fff4d6; border-color: #e6b800; color: #5c4400; }
+.railmind-link code { overflow-wrap: anywhere; }

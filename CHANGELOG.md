@@ -13,6 +13,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - **Phone bottom navigation** and an **offline service worker** (enabled by the Vercel build only).
 - `npm run sync` brings a checkout up to date from GitHub without touching local work.
 - `docs/architecture-review.md`, `docs/ai-router.md`, `docs/sync.md`.
+- **RailMind links**: `#/commitments?focus=<id>` highlights one commitment without editing it, `rm_lang` opens the matching language, and `VITE_RAILMIND_URL` adds "Back to RailMind" to the navigation. See `docs/railmind-links.md`.
 
 ### Changed
 - Reporting's "Polish with AI" goes through the router; the single-model `/api/narrate` remains as a fallback.
